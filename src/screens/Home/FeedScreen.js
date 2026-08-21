@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
+  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -19,6 +20,14 @@ import {
   Landmark,
   Building,
   TreePine,
+  Palmtree,
+  Mountain,
+  Waves,
+  Heart,
+  MessageCircle,
+  Bookmark,
+  X,
+  RotateCcw,
 } from 'lucide-react-native';
 import { COLORS } from '../../constants/theme';
 import { Button, Card, Input, Badge } from '../../components/common';
@@ -27,8 +36,88 @@ import { supabase } from '../../lib/supabase';
 export default function FeedScreen() {
   const router = useRouter();
   const [searchText, setSearchText] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState(null);
   const [cities, setCities] = useState([]);
   const [loadingCities, setLoadingCities] = useState(true);
+
+  // Filtreleme Modalı State'leri
+  const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
+  const [selectedTag, setSelectedTag] = useState(null);
+  const [selectedRegion, setSelectedRegion] = useState(null);
+
+  // Güncellenen Hızlı Filtreleme Kategorileri
+  const categories = [
+    { id: '1', title: 'Müzeler', icon: Landmark, tag: 'Kültür & Tarih' }, 
+    { id: '2', title: 'Tarihi Yerler', icon: Building, tag: 'Tarihi' },
+    { id: '3', title: 'Plajlar & Koylar', icon: Palmtree, tag: 'Plaj' },
+    { id: '4', title: 'Doğa & Parklar', icon: TreePine, tag: 'Doğa' },
+    { id: '5', title: 'Macera & Kamp', icon: Mountain, tag: 'Macera' },
+  ];
+
+  const filterTags = [
+    { id: 'tarihi', label: 'Tarihi & Kültür', icon: Landmark },
+    { id: 'doga', label: 'Doğa & Yayla', icon: TreePine },
+    { id: 'plaj', label: 'Plaj & Deniz', icon: Palmtree },
+    { id: 'bogaz', label: 'Boğaz & Sahil', icon: Waves },
+    { id: 'gastronomi', label: 'Gastronomi & Lezzet', icon: Utensils },
+    { id: 'macera', label: 'Macera & Kamp', icon: Mountain },
+  ];
+
+  const filterRegions = [
+    'Marmara',
+    'Ege',
+    'Akdeniz',
+    'Karadeniz',
+    'İç Anadolu',
+    'Güneydoğu Anadolu',
+  ];
+
+  const communityPosts = [
+    {
+      id: 'post-1',
+      author: 'Can Demir',
+      location: 'Kaş, Antalya',
+      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+      image: 'https://images.unsplash.com/photo-1548574505-5e239809ee19?w=800',
+      likes: '1.2B',
+      comments: '84',
+      description:
+        "Kaş'ın gizli koylarını keşfettik! Sabahın erken saatlerinde suların berraklığı ve sessizliği inanılmazdı... 🌊✨",
+    },
+    {
+      id: 'post-2',
+      author: 'Elif Yılmaz',
+      location: 'Kapadokya, Nevşehir',
+      avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
+      image: 'https://images.unsplash.com/photo-1641128324972-af3212f0f6bd?w=800',
+      likes: '2.4B',
+      comments: '142',
+      description:
+        'Gün doğumunda gökyüzünü kaplayan sıcak hava balonlarını izlemek büyüleyici bir deneyimdi. Kesinlikle yapılacaklar listenize ekleyin! 🎈🌄',
+    },
+    {
+      id: 'post-3',
+      author: 'Burak Kaya',
+      location: 'Ayder Yaylası, Rize',
+      avatar: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150',
+      image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800',
+      likes: '956',
+      comments: '63',
+      description:
+        'Bulut denizinin üzerinde tertemiz dağ havası ve yeşilin her tonu... Karadeniz doğası her mevsim ayrı güzel. 🌲☁️',
+    },
+    {
+      id: 'post-4',
+      author: 'Zeynep Aksoy',
+      location: 'Tarihi Yarımada, İstanbul',
+      avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150',
+      image: 'https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?w=800',
+      likes: '3.1B',
+      comments: '210',
+      description:
+        'Balat sokaklarında kaybolup ara sokaktaki antikacıları ve kahvecileri gezmek hafta sonu için harika bir kaçamak oldu. ☕🏘️',
+    },
+  ];
 
   useEffect(() => {
     async function fetchCities() {
@@ -55,30 +144,64 @@ export default function FeedScreen() {
     fetchCities();
   }, []);
 
-  const categories = [
-    { id: '1', title: 'Müzeler', icon: Landmark },
-    { id: '2', title: 'Restoranlar', icon: Utensils },
-    { id: '3', title: 'Tarihi Yerler', icon: Building },
-    { id: '4', title: 'Doğa Parkları', icon: TreePine },
-  ];
+  const filteredCities = cities.filter((city) => {
+    const matchesSearch =
+      city.name?.toLowerCase().includes(searchText.toLowerCase()) ||
+      city.country?.toLowerCase().includes(searchText.toLowerCase()) ||
+      city.card_tag?.toLowerCase().includes(searchText.toLowerCase());
+
+    const matchesCategory = selectedCategory
+      ? city.card_tag?.toLowerCase().includes(selectedCategory.tag.toLowerCase())
+      : true;
+
+    return matchesSearch && matchesCategory;
+  });
+
+  const toggleCategory = (category) => {
+    if (selectedCategory?.id === category.id) {
+      setSelectedCategory(null);
+    } else {
+      setSelectedCategory(category);
+    }
+  };
+
+  const handleApplyFilter = () => {
+    setIsFilterModalVisible(false);
+    router.push({
+      pathname: '/filter-results',
+      params: {
+        tag: selectedTag || '',
+        region: selectedRegion || '',
+      },
+    });
+  };
+
+  const handleResetFilter = () => {
+    setSelectedTag(null);
+    setSelectedRegion(null);
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Üst Header */}
+      {/* 1. Üst Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Compass size={24} color={COLORS.primaryDark} />
           <Text style={styles.headerTitle}>Gezelim Görelim</Text>
         </View>
-        <TouchableOpacity style={styles.headerSearchBtn}>
+        <TouchableOpacity style={styles.headerSearchBtn} activeOpacity={0.7}>
           <Search size={22} color={COLORS.textDark} />
         </TouchableOpacity>
       </View>
 
-      {/* Ana İçerik */}
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Arama & Filtreleme */}
-        <View style={styles.searchContainer}>
+      {/* 2. Ana Akış */}
+      <ScrollView
+        style={styles.content}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 110 }}
+      >
+        {/* Arama Çubuğu & Filtre Butonu */}
+        <View style={styles.searchRow}>
           <Input
             style={{ flex: 1 }}
             icon={Search}
@@ -89,17 +212,56 @@ export default function FeedScreen() {
           <Button
             variant="icon"
             icon={SlidersHorizontal}
-            onPress={() => {}}
+            onPress={() => setIsFilterModalVisible(true)}
+            style={styles.filterIconButton}
           />
         </View>
 
-        {/* Senin İçin Önerilen Yerler */}
+        {/* Yatay Kategori Hapları */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.categoryScroll}
+          contentContainerStyle={styles.categoryContent}
+        >
+          {categories.map((cat) => {
+            const IconComp = cat.icon;
+            const isSelected = selectedCategory?.id === cat.id;
+            return (
+              <TouchableOpacity
+                key={cat.id}
+                style={[
+                  styles.categoryPill,
+                  isSelected && styles.categoryPillActive,
+                ]}
+                onPress={() => toggleCategory(cat)}
+                activeOpacity={0.8}
+              >
+                <IconComp
+                  size={16}
+                  color={isSelected ? COLORS.primaryDark : COLORS.textDark}
+                />
+                <Text
+                  style={[
+                    styles.categoryPillText,
+                    isSelected && styles.categoryPillTextActive,
+                  ]}
+                >
+                  {cat.title}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {/* Bölüm: Senin İçin Önerilen Yerler */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Senin için önerilen yerler</Text>
           <Button
             variant="text"
             label="Tümünü gör"
             onPress={() => {}}
+            textStyle={styles.seeAllText}
           />
         </View>
 
@@ -108,8 +270,13 @@ export default function FeedScreen() {
             <ActivityIndicator size="small" color={COLORS.primary} />
           </View>
         ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalList}>
-            {cities.map((item) => (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.horizontalList}
+            contentContainerStyle={{ paddingHorizontal: 20 }}
+          >
+            {filteredCities.map((item) => (
               <Card
                 key={item.id}
                 variant="default"
@@ -117,17 +284,24 @@ export default function FeedScreen() {
                 onPress={() => router.push(`/city/${item.id}`)}
                 activeOpacity={0.9}
               >
-                <Image source={{ uri: item.card_image_url }} style={styles.placeCardImage} />
-                <View style={styles.placeCardFooter}>
+                <Image
+                  source={{ uri: item.card_image_url }}
+                  style={styles.placeCardImage}
+                />
+                <View style={styles.placeCardOverlay}>
                   <View>
                     <Text style={styles.placeCardTitle}>{item.name}</Text>
                     <View style={styles.placeCardLocation}>
-                      <MapPin size={12} color={COLORS.textMuted} />
+                      <MapPin size={11} color="rgba(255, 255, 255, 0.9)" />
                       <Text style={styles.placeCardCountry}>{item.country}</Text>
                     </View>
                   </View>
                   {item.card_tag ? (
-                    <Badge label={item.card_tag} variant="default" />
+                    <Badge
+                      label={item.card_tag}
+                      variant="default"
+                      style={styles.cardBadgeStyle}
+                    />
                   ) : null}
                 </View>
               </Card>
@@ -135,39 +309,172 @@ export default function FeedScreen() {
           </ScrollView>
         )}
 
-        {/* Popüler Destinasyonlar */}
-        <Text style={[styles.sectionTitle, { marginTop: 24, marginBottom: 14 }]}>
-          Popüler Destinasyonlar
+        {/* Bölüm: Topluluktan Keşfet */}
+        <Text style={[styles.sectionTitle, { marginTop: 28, marginBottom: 14 }]}>
+          Topluluktan Keşfet
         </Text>
 
-        <View style={styles.gridContainer}>
-          {categories.map((cat) => {
-            const IconComponent = cat.icon;
-            return (
-              <Card
-                key={cat.id}
-                variant="compact"
-                style={styles.categoryCard}
-                onPress={() => {}}
-                activeOpacity={0.8}
-              >
-                <View style={styles.categoryIconCircle}>
-                  <IconComponent size={24} color={COLORS.primaryDark} />
+        {communityPosts.map((post) => (
+          <Card key={post.id} variant="default" style={styles.communityCard}>
+            <View style={styles.communityHeader}>
+              <Image source={{ uri: post.avatar }} style={styles.authorAvatar} />
+              <View>
+                <Text style={styles.authorName}>{post.author}</Text>
+                <View style={styles.postLocationRow}>
+                  <MapPin size={11} color={COLORS.textMuted} />
+                  <Text style={styles.postLocationText}>{post.location}</Text>
                 </View>
-                <Text style={styles.categoryTitle}>{cat.title}</Text>
-              </Card>
-            );
-          })}
-        </View>
+              </View>
+            </View>
 
-        <View style={{ height: 100 }} />
+            <View style={styles.communityImageContainer}>
+              <Image
+                source={{ uri: post.image }}
+                style={styles.communityImage}
+                resizeMode="cover"
+              />
+            </View>
+
+            <View style={styles.actionRow}>
+              <View style={styles.actionLeft}>
+                <TouchableOpacity style={styles.actionItem} activeOpacity={0.7}>
+                  <Heart size={20} color={COLORS.textDark} />
+                  <Text style={styles.actionText}>{post.likes}</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.actionItem} activeOpacity={0.7}>
+                  <MessageCircle size={20} color={COLORS.textDark} />
+                  <Text style={styles.actionText}>{post.comments}</Text>
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity activeOpacity={0.7}>
+                <Bookmark size={20} color={COLORS.textDark} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.postDescription}>{post.description}</Text>
+          </Card>
+        ))}
       </ScrollView>
+
+      {/* Filtreleme Modalı */}
+      <Modal
+        visible={isFilterModalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setIsFilterModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Keşfi Filtrele</Text>
+              <TouchableOpacity
+                onPress={() => setIsFilterModalVisible(false)}
+                style={styles.modalCloseBtn}
+              >
+                <X size={20} color={COLORS.textDark} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} style={styles.modalBody}>
+              <Text style={styles.filterSectionTitle}>Gezilecek Yer Tipi / Tema</Text>
+              <View style={styles.filterGrid}>
+                {filterTags.map((tag) => {
+                  const TagIcon = tag.icon;
+                  const isSelected = selectedTag === tag.label;
+                  return (
+                    <TouchableOpacity
+                      key={tag.id}
+                      style={[
+                        styles.filterChip,
+                        isSelected && styles.filterChipSelected,
+                      ]}
+                      onPress={() =>
+                        setSelectedTag(isSelected ? null : tag.label)
+                      }
+                      activeOpacity={0.7}
+                    >
+                      <TagIcon
+                        size={15}
+                        color={isSelected ? COLORS.primaryDark : COLORS.textMuted}
+                      />
+                      <Text
+                        style={[
+                          styles.filterChipText,
+                          isSelected && styles.filterChipTextSelected,
+                        ]}
+                      >
+                        {tag.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <Text style={[styles.filterSectionTitle, { marginTop: 22 }]}>
+                Bölge Seçimi
+              </Text>
+              <View style={styles.filterGrid}>
+                {filterRegions.map((region) => {
+                  const isSelected = selectedRegion === region;
+                  return (
+                    <TouchableOpacity
+                      key={region}
+                      style={[
+                        styles.filterChip,
+                        isSelected && styles.filterChipSelected,
+                      ]}
+                      onPress={() =>
+                        setSelectedRegion(isSelected ? null : region)
+                      }
+                      activeOpacity={0.7}
+                    >
+                      <MapPin
+                        size={14}
+                        color={isSelected ? COLORS.primaryDark : COLORS.textMuted}
+                      />
+                      <Text
+                        style={[
+                          styles.filterChipText,
+                          isSelected && styles.filterChipTextSelected,
+                        ]}
+                      >
+                        {region}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </ScrollView>
+
+            <View style={styles.modalFooter}>
+              <Button
+                variant="secondary"
+                label="Sıfırla"
+                icon={RotateCcw}
+                onPress={handleResetFilter}
+                style={{ flex: 1 }}
+              />
+              <Button
+                variant="primary"
+                label="Sonuçları Göster"
+                onPress={handleApplyFilter}
+                style={{ flex: 2 }}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.neutral },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.neutral,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -175,16 +482,65 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
   },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headerTitle: { fontSize: 22, fontWeight: '800', color: COLORS.primaryDark },
-  headerSearchBtn: { padding: 4 },
-  content: { flex: 1, paddingHorizontal: 20 },
-  searchContainer: {
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: COLORS.primaryDark,
+  },
+  headerSearchBtn: {
+    padding: 4,
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: 20,
+  },
+  searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginTop: 8,
+    marginTop: 6,
+    marginBottom: 14,
+  },
+  filterIconButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+  },
+  categoryScroll: {
+    marginHorizontal: -20,
     marginBottom: 20,
+  },
+  categoryContent: {
+    paddingHorizontal: 20,
+    gap: 10,
+    flexDirection: 'row',
+  },
+  categoryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    backgroundColor: '#EBE7D8',
+  },
+  categoryPillActive: {
+    backgroundColor: COLORS.primaryLight,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+  },
+  categoryPillText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textDark,
+  },
+  categoryPillTextActive: {
+    color: COLORS.primaryDark,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -192,46 +548,213 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: COLORS.textDark },
-  horizontalList: { marginHorizontal: -20, paddingLeft: 20 },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: COLORS.textDark,
+  },
+  seeAllText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.primaryDark,
+  },
+  horizontalList: {
+    marginHorizontal: -20,
+  },
   loadingContainer: {
     height: 160,
     alignItems: 'center',
     justifyContent: 'center',
   },
   placeCard: {
-    width: 250,
+    width: 240,
+    height: 160,
     marginRight: 14,
+    borderRadius: 20,
+    position: 'relative',
   },
-  placeCardImage: { width: '100%', height: 140 },
-  placeCardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  placeCardImage: {
+    width: '100%',
+    height: '100%',
+  },
+  placeCardOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
     padding: 12,
-  },
-  placeCardTitle: { fontSize: 14, fontWeight: 'bold', color: COLORS.textDark },
-  placeCardLocation: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 2 },
-  placeCardCountry: { fontSize: 11, color: COLORS.textMuted },
-  gridContainer: {
+    backgroundColor: 'rgba(0,0,0,0.35)',
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
     justifyContent: 'space-between',
+    alignItems: 'flex-end',
   },
-  categoryCard: {
-    width: '48%',
-    paddingVertical: 18,
+  placeCardTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  placeCardLocation: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 3,
+    marginTop: 2,
   },
-  categoryIconCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+  placeCardCountry: {
+    fontSize: 11,
+    color: 'rgba(255, 255, 255, 0.85)',
+    fontWeight: '500',
+  },
+  cardBadgeStyle: {
+    backgroundColor: 'rgba(245, 245, 220, 0.9)',
+  },
+  communityCard: {
+    padding: 16,
+    borderRadius: 22,
+    marginBottom: 16,
+  },
+  communityHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+  },
+  authorAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+  },
+  authorName: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.textDark,
+  },
+  postLocationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    marginTop: 2,
+  },
+  postLocationText: {
+    fontSize: 11,
+    color: COLORS.textMuted,
+  },
+  communityImageContainer: {
+    width: '100%',
+    height: 200,
+    borderRadius: 14,
+    overflow: 'hidden',
+    marginBottom: 12,
+    backgroundColor: COLORS.border,
+  },
+  communityImage: {
+    width: '100%',
+    height: '100%',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  actionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  actionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  actionText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textDark,
+  },
+  postDescription: {
+    fontSize: 13,
+    color: COLORS.textDark,
+    lineHeight: 18,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContainer: {
+    backgroundColor: COLORS.cardBg,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingTop: 20,
+    paddingHorizontal: 20,
+    paddingBottom: 36,
+    maxHeight: '80%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: COLORS.textDark,
+  },
+  modalCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
   },
-  categoryTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textDark },
+  modalBody: {
+    paddingVertical: 16,
+  },
+  filterSectionTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.textDark,
+    marginBottom: 12,
+  },
+  filterGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  filterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+    backgroundColor: COLORS.neutral,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  filterChipSelected: {
+    backgroundColor: COLORS.primaryLight,
+    borderColor: COLORS.primary,
+  },
+  filterChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textDark,
+  },
+  filterChipTextSelected: {
+    color: COLORS.primaryDark,
+    fontWeight: '700',
+  },
+  modalFooter: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
 });

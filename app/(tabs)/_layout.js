@@ -23,16 +23,16 @@ function CustomTabBar({ state, navigation }) {
         </Text>
       </TouchableOpacity>
 
-      {/* Rotalar Tab */}
+      {/* Harita Tab */}
       <TouchableOpacity
         style={styles.navItem}
-        onPress={() => navigation.navigate('routes')}
+        onPress={() => navigation.navigate('map')}
       >
-        <View style={[styles.tabIconWrapper, activeRoute === 'routes' && styles.activeTabIconWrapper]}>
-          <Map size={22} color={activeRoute === 'routes' ? COLORS.primaryDark : COLORS.textMuted} />
+        <View style={[styles.tabIconWrapper, activeRoute === 'map' && styles.activeTabIconWrapper]}>
+          <Map size={22} color={activeRoute === 'map' ? COLORS.primaryDark : COLORS.textMuted} />
         </View>
-        <Text style={[styles.navText, activeRoute === 'routes' && styles.activeNavText]}>
-          Rotalar
+        <Text style={[styles.navText, activeRoute === 'map' && styles.activeNavText]}>
+          Harita
         </Text>
       </TouchableOpacity>
 
@@ -83,7 +83,7 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false }}
     >
       <Tabs.Screen name="index" options={{ title: 'Keşfet' }} />
-      <Tabs.Screen name="routes" options={{ title: 'Rotalar' }} />
+      <Tabs.Screen name="map" options={{ title: 'Harita' }} />
       <Tabs.Screen name="journal" options={{ title: 'Günlük' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profil' }} />
     </Tabs>

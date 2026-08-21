@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { StyleSheet, View, Text, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Compass, Mail, Lock, UserPlus } from 'lucide-react-native';
+import { Compass, Mail, Lock, User, UserPlus } from 'lucide-react-native';
 import { COLORS } from '../../constants/theme';
 import { Button, Input } from '../../components/common';
 import { supabase } from '../../lib/supabase';
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -17,7 +18,7 @@ export default function RegisterScreen() {
   const [successMessage, setSuccessMessage] = useState('');
 
   const handleRegister = async () => {
-    if (!email.trim() || !password.trim() || !confirmPassword.trim()) {
+    if (!fullName.trim() || !email.trim() || !password.trim() || !confirmPassword.trim()) {
       setErrorMessage('Lütfen tüm alanları doldurun.');
       return;
     }
@@ -40,12 +41,15 @@ export default function RegisterScreen() {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password: password,
+        options: {
+          data: { full_name: fullName.trim() },
+        },
       });
 
       if (error) {
         setErrorMessage(error.message || 'Kayıt olunamadı.');
       } else {
-        setSuccessMessage('Kayıt başarılı! Lütfen e-postanızı doğrulayın veya giriş yapın.');
+        setSuccessMessage('Kayıt başarılı! Lütfen giriş yapın.');
         setTimeout(() => {
           router.replace('/login');
         }, 2000);
@@ -83,6 +87,18 @@ export default function RegisterScreen() {
               <Text style={styles.successText}>{successMessage}</Text>
             </View>
           ) : null}
+
+          {/* Ad Soyad Alanı E-postanın Üstüne Eklendi */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Ad Soyad</Text>
+            <Input
+              icon={User}
+              placeholder="Adınız Soyadınız"
+              value={fullName}
+              onChangeText={setFullName}
+              autoCapitalize="words"
+            />
+          </View>
 
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>E-posta</Text>

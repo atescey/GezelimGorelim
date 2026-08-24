@@ -41,6 +41,24 @@ const CITIES_MASTER_DATA = [
   { name: 'Adana', card_tag: 'Gastronomi & Kültür', card_image_url: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?q=80&w=800&auto=format&fit=crop', tags: ['gastronomi', 'kebap', 'taşköprü'] }
 ];
 
+function getTurkishCategory(typesArr, name) {
+  const typesStr = Array.isArray(typesArr) ? typesArr.join(' ').toLowerCase() : (typesArr || '').toLowerCase();
+  const nam = (name || '').toLowerCase();
+
+  if (nam.includes('müze') || nam.includes('museum') || typesStr.includes('museum')) return 'Müze';
+  if (nam.includes('cami') || nam.includes('kilise') || nam.includes('manastır') || nam.includes('sarnıç') || nam.includes('türbe') || nam.includes('synagogue') || typesStr.includes('church') || typesStr.includes('worship')) return 'Tarihi İbadethane';
+  if (nam.includes('kale') || nam.includes('saray') || nam.includes('kule') || nam.includes('köprü') || nam.includes('han') || nam.includes('kervansaray') || nam.includes('sur') || nam.includes('antik') || nam.includes('ören')) return 'Tarihi Yapı';
+  if (nam.includes('park') || nam.includes('bahçe') || nam.includes('göl') || nam.includes('vadisi') || nam.includes('kanyon') || nam.includes('yayla') || nam.includes('şelale') || nam.includes('mağara') || typesStr.includes('park')) return 'Doğa & Park';
+  if (nam.includes('plaj') || nam.includes('koy') || nam.includes('sahil') || nam.includes('deniz')) return 'Plaj & Sahil';
+  if (nam.includes('çarşı') || nam.includes('pazar') || nam.includes('konak') || nam.includes('sokak')) return 'Kültür & Gezi';
+  if (typesStr.includes('art_gallery') || nam.includes('sanat') || nam.includes('galeri')) return 'Sanat Galerisi';
+  if (typesStr.includes('aquarium') || nam.includes('akvaryum')) return 'Akvaryum';
+  if (typesStr.includes('amusement_park') || nam.includes('lunapark')) return 'Eğlence Parkı';
+  if (typesStr.includes('cafe') || typesStr.includes('restaurant') || nam.includes('lokanta') || nam.includes('restoran')) return 'Lezzet Durakları';
+
+  return 'Turistik Mekan';
+}
+
 function getFallbackImage(category, name) {
   const cat = (category || '').toLowerCase();
   const nam = (name || '').toLowerCase();
@@ -119,7 +137,7 @@ async function fetchAndSave20Cities() {
             allPlaces.push({
               name: name,
               city: cityName,
-              category: place.types ? place.types[0] : 'Turistik Nokta',
+              category: getTurkishCategory(place.types, name),
               latitude: lat,
               longitude: lon,
               description: `${address}. ${rating}`,

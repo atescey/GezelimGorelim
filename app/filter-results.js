@@ -19,47 +19,70 @@ export default function FilterResultsScreen() {
   const { tag, region } = useLocalSearchParams();
 
   const [cities, setCities] = useState([]);
+  const [places, setPlaces] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function fetchFilteredCities() {
+    async function fetchFilteredData() {
       try {
         setLoading(true);
-        const { data, error } = await supabase
+
+        const { data: citiesData, error: citiesErr } = await supabase
           .from('cities')
           .select('id, name, country, description, card_image_url, card_tag, tags');
 
-        if (error) throw error;
+        if (citiesErr) throw citiesErr;
 
-        let filtered = data || [];
+        const { data: placesData, error: placesErr } = await supabase
+          .from('places')
+          .select('*');
+
+        if (placesErr) throw placesErr;
+
+        let filteredCitiesList = citiesData || [];
+        let filteredPlacesList = placesData || [];
 
         // Tema / Etiket filtresi
         if (tag) {
-          filtered = filtered.filter((city) => {
-            const matchesCardTag = city.card_tag?.toLowerCase().includes(tag.toLowerCase());
-            const matchesTagsArray = Array.isArray(city.tags) && city.tags.some(t => t.toLowerCase().includes(tag.toLowerCase()));
+          const lowerTag = tag.toLowerCase();
+          filteredCitiesList = filteredCitiesList.filter((city) => {
+            const matchesCardTag = city.card_tag?.toLowerCase().includes(lowerTag);
+            const matchesTagsArray = Array.isArray(city.tags) && city.tags.some(t => t.toLowerCase().includes(lowerTag));
             return matchesCardTag || matchesTagsArray;
           });
+
+          filteredPlacesList = filteredPlacesList.filter((place) =>
+            place.category?.toLowerCase().includes(lowerTag) ||
+            place.name?.toLowerCase().includes(lowerTag)
+          );
         }
 
         // Bölge filtresi
         if (region) {
-          filtered = filtered.filter((city) =>
-            city.description?.toLowerCase().includes(region.toLowerCase()) ||
-            city.name?.toLowerCase().includes(region.toLowerCase())
+          const lowerRegion = region.toLowerCase();
+          filteredCitiesList = filteredCitiesList.filter((city) =>
+            city.description?.toLowerCase().includes(lowerRegion) ||
+            city.name?.toLowerCase().includes(lowerRegion)
+          );
+
+          filteredPlacesList = filteredPlacesList.filter((place) =>
+            place.city?.toLowerCase().includes(lowerRegion) ||
+            place.description?.toLowerCase().includes(lowerRegion)
           );
         }
 
-        setCities(filtered);
+        setCities(filteredCitiesList);
+        setPlaces(filteredPlacesList);
       } catch (err) {
-        console.error('Filtrelenmiş şehirler çekilirken hata:', err);
+        console.error('Filtrelenmiş veriler çekilirken hata:', err);
         setCities([]);
+        setPlaces([]);
       } finally {
         setLoading(false);
       }
     }
 
-    fetchFilteredCities();
+    fetchFilteredData();
   }, [tag, region]);
 
   return (
@@ -93,12 +116,12 @@ export default function FilterResultsScreen() {
           <View style={styles.centerContainer}>
             <ActivityIndicator size="large" color={COLORS.primary} />
           </View>
-        ) : cities.length === 0 ? (
+        ) : cities.length === 0 && places.length === 0 ? (
           <View style={styles.emptyContainer}>
             <Frown size={48} color={COLORS.textMuted} />
             <Text style={styles.emptyTitle}>Eşleşen Yer Bulunamadı</Text>
             <Text style={styles.emptySubtitle}>
-              Seçtiğiniz filtrelere uygun bir şehir henüz eklenmemiş olabilir. Filtreleri değiştirip tekrar deneyin.
+              Seçtiğiniz filtrelere uygun bir şehir veya mekan henüz bulunamadı. Filtreleri değiştirip tekrar deneyin.
             </Text>
             <Button
               variant="secondary"
@@ -110,12 +133,12 @@ export default function FilterResultsScreen() {
         ) : (
           <View style={styles.resultsList}>
             <Text style={styles.resultCountText}>
-              {cities.length} destinasyon bulundu
+              {cities.length} Şehir, {places.length} Mekan bulundu
             </Text>
 
             {cities.map((city) => (
               <Card
-                key={city.id}
+                key={`city-${city.id}`}
                 variant="default"
                 style={styles.resultCard}
                 onPress={() => router.push(`/city/${city.id}`)}
@@ -141,6 +164,54 @@ export default function FilterResultsScreen() {
                   {city.description ? (
                     <Text numberOfLines={2} style={styles.descriptionText}>
                       {city.description}
+                    </Text>
+                  ) : null}
+                </View>
+              </Card>
+            ))}
+
+            {places.map((place) => (
+              <Card
+                key={`place-${place.id}`}
+                variant="default"
+                style={[styles.resultCard, { overflow: 'hidden' }]}
+                onPress={() =>
+                  router.push({
+                    pathname: '/(tabs)/map',
+                    params: {
+                      placeId: place.id,
+                      lat: place.latitude,
+                      lng: place.longitude,
+                    },
+                  })
+                }
+                activeOpacity={0.85}
+              >
+                <Image
+                  source={{
+                    uri:
+                      place.image_url ||
+                      'https://images.unsplash.com/photo-1488646953014-85cb44e25828?q=80&w=800&auto=format&fit=crop',
+                  }}
+                  style={{ width: '100%', height: 140 }}
+                  resizeMode="cover"
+                />
+                <View style={styles.resultCardBody}>
+                  <View style={styles.cardHeaderRow}>
+                    <Text style={[styles.cityName, { flex: 1, marginRight: 8, lineHeight: 22 }]} numberOfLines={2}>
+                      {place.name}
+                    </Text>
+                    <Badge label={place.category || 'Mekan'} variant="primary" />
+                  </View>
+
+                  <View style={styles.locationRow}>
+                    <MapPin size={13} color={COLORS.primary} />
+                    <Text style={styles.countryText}>{place.city || 'İstanbul'}</Text>
+                  </View>
+
+                  {place.description ? (
+                    <Text numberOfLines={2} style={styles.descriptionText}>
+                      {place.description}
                     </Text>
                   ) : null}
                 </View>

@@ -26,7 +26,7 @@ const SAVED_PLACES = [
     title: 'Salda Gölü',
     city: 'Burdur',
     country: 'Türkiye',
-    imageUrl: 'https://images.unsplash.com/photo-1579899478440-6901844b62db?w=800&q=80',
+    imageUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&q=80',
     tag: 'Doğa',
     description: "Türkiye'nin Maldivleri olarak bilinen, beyaz kumsalları ve turkuaz rengi suyuyla büyüleyici bir krater gölü. Gün batımında fotoğraf çekilmek ve doğa yürüyüşleri yapmak için harika bir destinasyon."
   },
@@ -35,7 +35,7 @@ const SAVED_PLACES = [
     title: 'Göbeklitepe',
     city: 'Şanlıurfa',
     country: 'Türkiye',
-    imageUrl: 'https://images.unsplash.com/photo-1628157973722-6b9983944de3?w=800&q=80',
+    imageUrl: 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=800&q=80',
     tag: 'Tarihi',
     description: "Tarihin sıfır noktası. Dünyanın bilinen en eski kült yapılar topluluğu olan Göbeklitepe, insanlık tarihine dair bildiğimiz tüm ezberleri bozan, gizemli ve devasa T biçimli dikilitaşlara ev sahipliği yapar."
   },
@@ -44,7 +44,7 @@ const SAVED_PLACES = [
     title: 'Olympos Antik Kenti & Plajı',
     city: 'Antalya',
     country: 'Türkiye',
-    imageUrl: 'https://images.unsplash.com/photo-1596701046187-573511eb9e86?w=800&q=80',
+    imageUrl: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=800&q=80',
     tag: 'Antik & Deniz',
     description: "Çam ormanlarının arasından süzülen bir derenin Akdeniz'e döküldüğü noktada yer alan, hem Likya kalıntıları arasında tarihi bir yolculuk sunan hem de harika bir plaja sahip olan bohem tatil rotası."
   },

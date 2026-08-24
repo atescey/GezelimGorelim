@@ -47,7 +47,7 @@ const VISITED_PLACES = [
     city: 'İzmir',
     country: 'Türkiye',
     date: 'Mayıs 2023',
-    imageUrl: 'https://images.unsplash.com/photo-1641472076079-6ea7fd90c9b1?w=800&q=80',
+    imageUrl: 'https://images.unsplash.com/photo-1541432901042-2d8bd64b4a9b?w=800&q=80',
     tag: 'Tarihi',
     description: "İzmir'in Selçuk ilçesinde bulunan antik bir Yunan ve Roma şehridir. Dünyanın yedi harikasından biri olan Artemis Tapınağı, devasa Celsus Kütüphanesi ve büyük antik tiyatrosu ile UNESCO Dünya Mirası listesindedir."
   },
@@ -57,7 +57,7 @@ const VISITED_PLACES = [
     city: 'Antalya',
     country: 'Türkiye',
     date: 'Ağustos 2022',
-    imageUrl: 'https://images.unsplash.com/photo-1609137144822-77709b11e2f4?w=800&q=80',
+    imageUrl: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=800&q=80',
     tag: 'Tatil',
     description: "Antalya'nın en batısında yer alan, turkuaz rengi koyları, antik kentleri, begonvillerle süslü sokakları ve dalış turizmi ile öne çıkan sakin, büyüleyici bir Akdeniz tatil beldesidir."
   },

@@ -41,7 +41,7 @@ export default function App() {
       title: 'Uzungöl, Trabzon',
       country: 'Türkiye',
       tag: 'Doğa',
-      image: 'https://images.unsplash.com/photo-1609137144822-77709b11e2f4?w=500',
+      image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=500',
     },
   ];
 

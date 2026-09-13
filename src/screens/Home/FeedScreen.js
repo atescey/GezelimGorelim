@@ -36,8 +36,13 @@ import { supabase } from '../../lib/supabase';
 
 // Türkçe karakterleri normalize etme yardımcısı
 function normalizeText(text) {
-  if (!text) return '';
-  return text
+  // Eğer gelen değer yoksa veya boşsa boş string döndür
+  if (text === null || text === undefined) return '';
+
+  // Eğer gelen değer sayı (örn: plaka ID'si) ise stringe çevir
+  const str = String(text);
+
+  return str
     .toLocaleLowerCase('tr-TR')
     .replace(/i̇/g, 'i')
     .replace(/ı/g, 'i')
@@ -45,8 +50,7 @@ function normalizeText(text) {
     .replace(/ü/g, 'u')
     .replace(/ş/g, 's')
     .replace(/ö/g, 'o')
-    .replace(/ç/g, 'c')
-    .trim();
+    .replace(/ç/g, 'c');
 }
 
 export default function FeedScreen() {
@@ -143,7 +147,7 @@ export default function FeedScreen() {
         setLoadingPlaces(true);
 
         const { data: citiesData, error: citiesErr } = await supabase
-          .from('cities')
+          .from('provinces')
           .select('*');
 
         if (citiesErr) {
@@ -438,6 +442,7 @@ export default function FeedScreen() {
             {/* Bölüm: Keşfedilecek Popüler Mekanlar (Supabase) */}
             <View style={[styles.sectionHeader, { marginTop: 24 }]}>
               <Text style={styles.sectionTitle}>Keşfedilecek Popüler Mekanlar</Text>
+              
               <Text style={styles.seeAllText}>{filteredPlaces.length} Mekan Bulundu</Text>
             </View>
 

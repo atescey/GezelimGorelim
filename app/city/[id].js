@@ -33,8 +33,13 @@ import { supabase } from '../../src/lib/supabase';
 
 // Türkçe karakter normalize etme fonksiyonu
 function normalizeText(text) {
-  if (!text) return '';
-  return text
+  // Gelen değer null, undefined veya boş ise hata vermemesi için kontrol ekleyelim
+  if (text === null || text === undefined) return '';
+
+  // Eğer gelen değer sayı (örn: ID veya plaka) ise stringe çevirelim
+  const str = String(text);
+
+  return str
     .toLocaleLowerCase('tr-TR')
     .replace(/i̇/g, 'i')
     .replace(/ı/g, 'i')
@@ -42,8 +47,7 @@ function normalizeText(text) {
     .replace(/ü/g, 'u')
     .replace(/ş/g, 's')
     .replace(/ö/g, 'o')
-    .replace(/ç/g, 'c')
-    .trim();
+    .replace(/ç/g, 'c');
 }
 
 const TAG_ICON_MAP = {
@@ -114,7 +118,7 @@ export default function CityDetailScreen() {
 
         // 1. Şehir detaylarını çek
         const { data: cityData, error: cityErr } = await supabase
-          .from('cities')
+          .from('provinces')
           .select('*')
           .eq('id', id)
           .single();
@@ -124,19 +128,21 @@ export default function CityDetailScreen() {
 
         const cityName = cityData.name;
 
-        // 2. Supabase'den o şehre ait mekanları ilike veya normalize ile çek
+        // 2. Supabase'den o şehre ait mekanları ID eşleşmesiyle çek
         let { data: placesData, error: placesErr } = await supabase
           .from('places')
           .select('*')
-          .ilike('city', `%${cityName}%`);
+          .eq('city', id);
 
         if (placesErr) throw placesErr;
 
-        // Eğer ilike boş geldiyse tüm mekanları çekip esnek karşılaştırma yap
+        // Eğer boş geldiyse esnek karşılaştırma yap
         if (!placesData || placesData.length === 0) {
           const { data: allPlaces } = await supabase.from('places').select('*');
           placesData = (allPlaces || []).filter(
             (p) =>
+              String(p.city) === String(id) ||
+              String(p.province_id) === String(id) ||
               normalizeText(p.city).includes(normalizeText(cityName)) ||
               normalizeText(cityName).includes(normalizeText(p.city))
           );

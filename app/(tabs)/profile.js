@@ -89,8 +89,17 @@ export default function ProfileScreen() {
 
     fetchUser();
 
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (isMounted) {
+        setUser(session?.user || null);
+      }
+    });
+
     return () => {
       isMounted = false;
+      subscription?.unsubscribe();
     };
   }, []);
 
@@ -100,18 +109,18 @@ export default function ProfileScreen() {
       const { error } = await supabase.auth.signOut();
       if (error) {
         console.error('Çıkış yapılırken hata oluştu:', error);
-        Alert.alert('Hata', 'Çıkış yapılırken bir sorun oluştu.');
       }
     } catch (err) {
       console.error('Çıkış yapılırken beklenmeyen hata:', err);
-      Alert.alert('Hata', 'Çıkış yapılırken bir sorun oluştu.');
     } finally {
+      setUser(null);
       setSigningOut(false);
+      router.replace('/login');
     }
   };
 
   const displayName =
-    user?.user_metadata?.full_name || MOCK_PROFILE.name;
+    user?.user_metadata?.full_name || user?.email || MOCK_PROFILE.name;
   const avatarUrl = user?.user_metadata?.avatar_url || MOCK_PROFILE.avatarUrl;
 
   return (

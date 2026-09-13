@@ -28,7 +28,7 @@ export default function FilterResultsScreen() {
         setLoading(true);
 
         const { data: citiesData, error: citiesErr } = await supabase
-          .from('cities')
+          .from('provinces')
           .select('id, name, country, description, card_image_url, card_tag, tags');
 
         if (citiesErr) throw citiesErr;

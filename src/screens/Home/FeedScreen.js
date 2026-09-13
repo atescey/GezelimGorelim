@@ -36,8 +36,13 @@ import { supabase } from '../../lib/supabase';
 
 // Türkçe karakterleri normalize etme yardımcısı
 function normalizeText(text) {
-  if (!text) return '';
-  return text
+  // Eğer gelen değer yoksa veya boşsa boş string döndür
+  if (text === null || text === undefined) return '';
+
+  // Eğer gelen değer sayı (örn: plaka ID'si) ise stringe çevir
+  const str = String(text);
+
+  return str
     .toLocaleLowerCase('tr-TR')
     .replace(/i̇/g, 'i')
     .replace(/ı/g, 'i')
@@ -45,8 +50,7 @@ function normalizeText(text) {
     .replace(/ü/g, 'u')
     .replace(/ş/g, 's')
     .replace(/ö/g, 'o')
-    .replace(/ç/g, 'c')
-    .trim();
+    .replace(/ç/g, 'c');
 }
 
 export default function FeedScreen() {
@@ -54,7 +58,9 @@ export default function FeedScreen() {
   const [searchText, setSearchText] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [cities, setCities] = useState([]);
+  const [places, setPlaces] = useState([]);
   const [loadingCities, setLoadingCities] = useState(true);
+  const [loadingPlaces, setLoadingPlaces] = useState(true);
 
   // Filtreleme Modalı State'leri
   const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
@@ -135,29 +141,43 @@ export default function FeedScreen() {
   ];
 
   useEffect(() => {
-    async function fetchCities() {
+    async function fetchData() {
       try {
         setLoadingCities(true);
-        const { data, error } = await supabase
-          .from('cities')
+        setLoadingPlaces(true);
+
+        const { data: citiesData, error: citiesErr } = await supabase
+          .from('provinces')
           .select('*');
 
-        if (error) {
-          console.error('Supabase cities çekilirken hata:', error);
+        if (citiesErr) {
+          console.error('Supabase cities çekilirken hata:', citiesErr);
           setCities([]);
         } else {
-          console.log('Supabase’den gelen şehir sayısı:', data?.length);
-          setCities(data || []);
+          setCities(citiesData || []);
+        }
+
+        const { data: placesData, error: placesErr } = await supabase
+          .from('places')
+          .select('*');
+
+        if (placesErr) {
+          console.error('Supabase places çekilirken hata:', placesErr);
+          setPlaces([]);
+        } else {
+          setPlaces(placesData || []);
         }
       } catch (err) {
-        console.error('Şehirler çekilirken beklenmeyen hata:', err);
+        console.error('Veriler çekilirken beklenmeyen hata:', err);
         setCities([]);
+        setPlaces([]);
       } finally {
         setLoadingCities(false);
+        setLoadingPlaces(false);
       }
     }
 
-    fetchCities();
+    fetchData();
   }, []);
 
   // Normalize edilmiş arama ve kategori filtreleme mantığı
@@ -180,6 +200,28 @@ export default function FeedScreen() {
       ? normalizeText(city.card_tag).includes(normalizeText(selectedCategory.tag)) ||
         (Array.isArray(city.tags) &&
           city.tags.some((t) => normalizeText(t).includes(normalizeText(selectedCategory.tag))))
+      : true;
+
+    return matchesSearch && matchesCategory;
+  });
+
+  const filteredPlaces = places.filter((place) => {
+    const searchNorm = normalizeText(searchText);
+    const nameNorm = normalizeText(place.name);
+    const cityNorm = normalizeText(place.city);
+    const categoryNorm = normalizeText(place.category);
+    const descNorm = normalizeText(place.description);
+
+    const matchesSearch =
+      searchNorm === '' ||
+      nameNorm.includes(searchNorm) ||
+      cityNorm.includes(searchNorm) ||
+      categoryNorm.includes(searchNorm) ||
+      descNorm.includes(searchNorm);
+
+    const matchesCategory = selectedCategory
+      ? categoryNorm.includes(normalizeText(selectedCategory.tag)) ||
+        categoryNorm.includes(normalizeText(selectedCategory.title))
       : true;
 
     return matchesSearch && matchesCategory;
@@ -396,6 +438,75 @@ export default function FeedScreen() {
                 </Card>
               ))}
             </ScrollView>
+
+            {/* Bölüm: Keşfedilecek Popüler Mekanlar (Supabase) */}
+            <View style={[styles.sectionHeader, { marginTop: 24 }]}>
+              <Text style={styles.sectionTitle}>Keşfedilecek Popüler Mekanlar</Text>
+              
+              <Text style={styles.seeAllText}>{filteredPlaces.length} Mekan Bulundu</Text>
+            </View>
+
+            {loadingPlaces ? (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="small" color={COLORS.primary} />
+              </View>
+            ) : filteredPlaces.length === 0 ? (
+              <Text style={{ paddingHorizontal: 20, color: COLORS.textMuted, fontSize: 13 }}>
+                Henüz mekan bulunamadı.
+              </Text>
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.horizontalList}
+                contentContainerStyle={{ paddingHorizontal: 20 }}
+              >
+                {filteredPlaces.map((place) => (
+                  <Card
+                    key={place.id}
+                    variant="default"
+                    style={styles.popPlaceCard}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/(tabs)/map',
+                        params: {
+                          placeId: place.id,
+                          lat: place.latitude,
+                          lng: place.longitude,
+                        },
+                      })
+                    }
+                    activeOpacity={0.9}
+                  >
+                    <Image
+                      source={{
+                        uri:
+                          place.image_url ||
+                          'https://images.unsplash.com/photo-1488646953014-85cb44e25828?q=80&w=800&auto=format&fit=crop',
+                      }}
+                      style={styles.popPlaceCardImage}
+                      resizeMode="cover"
+                    />
+                    <View style={styles.popPlaceCardBody}>
+                      <View style={{ flex: 1 }}>
+                        <Badge
+                          label={place.category || 'Mekan'}
+                          variant="primary"
+                          style={styles.popPlaceBadge}
+                        />
+                        <Text style={styles.popPlaceTitle} numberOfLines={2}>
+                          {place.name}
+                        </Text>
+                      </View>
+                      <View style={styles.popPlaceLocationRow}>
+                        <MapPin size={12} color={COLORS.primary} />
+                        <Text style={styles.popPlaceCityText}>{place.city}</Text>
+                      </View>
+                    </View>
+                  </Card>
+                ))}
+              </ScrollView>
+            )}
 
             {/* Bölüm: Topluluktan Keşfet */}
             <Text style={[styles.sectionTitle, { marginTop: 28, marginBottom: 14 }]}>
@@ -662,6 +773,52 @@ const styles = StyleSheet.create({
     height: 160,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  popPlaceCard: {
+    width: 210,
+    height: 220,
+    marginRight: 14,
+    borderRadius: 18,
+    backgroundColor: COLORS.cardBg,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  popPlaceCardImage: {
+    width: '100%',
+    height: 110,
+  },
+  popPlaceCardBody: {
+    padding: 12,
+    flex: 1,
+    justifyContent: 'space-between',
+  },
+  popPlaceBadge: {
+    alignSelf: 'flex-start',
+    marginBottom: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  popPlaceTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.textDark,
+    lineHeight: 18,
+    marginTop: 2,
+  },
+  popPlaceLocationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 6,
+  },
+  popPlaceCityText: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    fontWeight: '500',
   },
   placeCard: {
     width: 240,
